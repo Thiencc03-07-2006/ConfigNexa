@@ -1,0 +1,28 @@
+{
+  "name": "envsync-monorepo",
+  "description": "ConfigNexa — A centralized platform for managing the lifecycle of project configurations and secrets.",
+  "private": true,
+  "version": "0.0.1",
+  "engines": {
+    "node": ">=26.0.0 <27.0.0"
+  },
+  "workspaces": [
+    "frontend",
+    "cli"
+  ],
+  "scripts": {
+    "dev:frontend": "npm run dev --workspace=frontend",
+    "build:frontend": "npm run build --workspace=frontend",
+    "lint:frontend": "npm run lint --workspace=frontend",
+    "typecheck:frontend": "npm run typecheck --workspace=frontend",
+    "test:frontend": "npm test --workspace=frontend",
+    "build:cli": "npm run build --workspace=cli",
+    "lint:cli": "npm run lint --workspace=cli",
+    "typecheck:cli": "npm run typecheck --workspace=cli",
+    "test:cli": "npm test --workspace=cli",
+    "build": "npm run build:frontend && npm run build:cli",
+    "lint": "npm run lint:frontend && npm run lint:cli",
+    "typecheck": "npm run typecheck:frontend && npm run typecheck:cli",
+    "test": "npm run test:frontend && npm run test:cli"
+  }
+}

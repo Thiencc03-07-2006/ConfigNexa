@@ -1,0 +1,47 @@
+# Local agent tooling and Superpowers runtime artifacts (LOCAL ONLY)
+.agents/
+.superpowers/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Keys, certificates, and credentials
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.crt
+*.cer
+*.der
+secrets/
+
+# Dependencies and build outputs
+node_modules/
+dist/
+build/
+coverage/
+.gradle/
+**/build/
+**/dist/
+**/out/
+*.log
+npm-debug.log*
+
+# Java / Spring / IDE
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.classpath
+.project
+.settings/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,6 @@
+# Test configuration for @Tag("integration") runs against a real PostgreSQL instance.
+# Intentionally defines no hardcoded credentials; pass SPRING_DATASOURCE_* via environment.
+spring:
+  flyway:
+    enabled: true
+    locations: classpath:db/migration

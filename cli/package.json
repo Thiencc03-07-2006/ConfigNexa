@@ -1,0 +1,30 @@
+{
+  "name": "@envsync/cli",
+  "description": "ConfigNexa CLI (Foundation Bootstrap)",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "bin": {
+    "envsync": "./dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test src/index.test.ts"
+  },
+  "dependencies": {
+    "commander": "15.1.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "26.6.12",
+    "eslint": "10.17.0",
+    "globals": "17.15.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0"
+  }
+}

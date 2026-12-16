@@ -1,0 +1,36 @@
+# Version control and local agent tooling
+.git/
+.gitignore
+.gitattributes
+.editorconfig
+.agents/
+.superpowers/
+
+# Environment files and secrets
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+secrets/
+
+# Dependencies and build outputs
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+build/
+**/build/
+coverage/
+.gradle/
+**/.gradle/
+
+# Backend and documentation not needed for frontend Docker context
+backend/
+docs/
+README.md
+EnvSync_Project_Plan.xlsx
+compose.yaml

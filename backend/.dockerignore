@@ -1,0 +1,16 @@
+.git/
+.gradle/
+build/
+.env
+.env.*
+*.log
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.crt
+*.cer
+*.der
+secrets/
