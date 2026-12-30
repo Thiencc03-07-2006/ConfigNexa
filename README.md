@@ -1,18 +1,19 @@
-# ConfigNexa – Configuration Lifecycle Management Platform (Foundation Bootstrap)
+# ConfigNexa – Configuration Lifecycle Management Platform
 
-> **Trạng thái hiện tại:** **Foundation Bootstrap — đã hoàn tất Phase 2 & Phase 3 (Integration, Full Stack & Security Hardening: PASS).**
-> Không có nghiệp vụ sản phẩm (`F01`–`F30`) nào được triển khai. Xem [docs/architecture.md](docs/architecture.md), [docs/security-baseline.md](docs/security-baseline.md) và [docs/phase-reports/PHASE_3_INTEGRATION_VERIFICATION.md](docs/phase-reports/PHASE_3_INTEGRATION_VERIFICATION.md).
-> **Mô tả sản phẩm:** *A centralized platform for managing the lifecycle of project configurations and secrets.*
-> **Lưu ý đổi tên:** Sản phẩm đã đổi tên hiển thị từ **EnvSync** sang **ConfigNexa**. Thư mục workspace (`EnvSync/`), workbook kế hoạch (`EnvSync_Project_Plan.xlsx`) và các định danh kỹ thuật (`com.envsync`, `envsync-backend`, `envsync_postgres_data`, `envsync_internal`, `@envsync/*`, CLI binary `envsync`, container user `envsync`) hiện được **giữ nguyên** để bảo toàn dữ liệu và chờ phân tích/phê duyệt riêng nếu cần migrate.
+ConfigNexa (trước đây là EnvSync) hướng tới quản lý tập trung cấu hình và secret cho từng môi trường phát triển, kiểm thử và vận hành.
 
-## 1. Thành phần đã có vs Chưa triển khai
+> **Hiện trạng** — Foundation và các tiện ích nền tảng đã được nghiệm thu. Các tính năng `F01`–`F30` chưa được triển khai. Owner đã phê duyệt [kiến trúc đích](docs/architecture.md) ngày 2026-12-30. Việc triển khai cần được cấp quyền riêng. Sản phẩm chưa được chứng nhận sẵn sàng cho production.
+>
+> **Lưu ý đổi tên:** Sản phẩm đã đổi tên hiển thị từ **EnvSync** sang **ConfigNexa**. Thư mục workspace (`EnvSync/`) và các định danh kỹ thuật (`com.envsync`, `envsync-backend`, `envsync_postgres_data`, `envsync_internal`, `@envsync/*`, CLI binary `envsync`, container user `envsync`) hiện được **giữ nguyên** để bảo toàn dữ liệu và chờ phân tích/phê duyệt riêng nếu cần migrate.
+
+## 1. Phạm vi hiện tại và kiến trúc đích
 
 ### Đã có (Foundation)
 - **Backend (`backend/`):** Spring Boot `4.1.3`, Java `21` (Gradle Toolchain), Gradle Wrapper `9.9.4` (Kotlin DSL), JDBC, Flyway `12.4.0` (`V1__foundation_baseline.sql` chỉ chạy `SELECT 1;`, không tạo bảng nghiệp vụ), Spring Security `7.1.3` chế độ `deny-by-default` (chỉ mở `GET /actuator/health`, `/actuator/health/liveness`, `/actuator/health/readiness`), xử lý lỗi JSON tối giản.
 - **Frontend (`frontend/`):** React `19.3.1`, TypeScript `6.0.3` (`strict`), Vite `8.4.4`, Tailwind CSS `4.3.5`, ESLint `10.17.0`, Vitest `5.1.2`. Trang khung hiển thị tên **ConfigNexa** và trạng thái `/actuator/health` lấy từ Backend thật (không hardcode, không dùng `localStorage`/`sessionStorage`/`indexedDB`). Phục vụ qua Nginx `1.30-alpine` non-root reverse proxy cùng origin.
 - **CLI (`cli/`):** Node.js + TypeScript `6.0.3` + Commander `15.1.0`, entrypoint `envsync` (`./dist/index.js`) chỉ hỗ trợ `--help` và `--version`. Lệnh không tồn tại trả exit code khác `0`. Test bằng `node:test`.
 - **Database & Triển khai (`compose.yaml`):** PostgreSQL `18.7-alpine` (named volume `envsync_postgres_data`, chỉ bind `127.0.0.1`), Backend (chỉ internal network), Frontend (bind `127.0.0.1`).
-- **Tài liệu (`docs/`):** Kiến trúc, Security Baseline, Open Decisions (`OD-1`–`OD-5`), `ADR-0001` và báo cáo tổng kết Phase 3.
+- **Tiện ích nền tảng** — Che dữ liệu nhạy cảm, lọc metadata audit, kiểm tra phân trang, ghi tệp CLI và các thành phần React như `SecretValueCell` và `ConfirmDialog`. Các tiện ích này chưa tạo thành luồng quản lý secret hoàn chỉnh.
 
 ### Cấu trúc thư mục rút gọn
 
@@ -29,8 +30,12 @@ EnvSync/
 └── .nvmrc                # Pin Node.js 26
 ```
 
-### Chưa triển khai (`PLANNED – NOT IMPLEMENTED`)
-Toàn bộ nghiệp vụ `F01`–`F30` (xác thực/session/JWT/PAT, Project/RBAC/Environment, client-side encryption/Project Key, Secret CRUD, `.env` import/export, Web Dashboard, CLI login/push/pull/run, versioning, rollback, Audit Log, Configuration Contract, `envsync doctor`, Environment Diff, Service Token, CI/CD, key rotation/recovery, v.v.).
+### Kiến trúc đã duyệt, chưa triển khai
+
+- Web dùng phiên do server quản lý trong PostgreSQL qua cookie `Secure`, `HttpOnly`. CLI dùng PAT riêng. Service kiểm tra quyền hiện hành. Đăng nhập không tự mở Vault. Xem [xác thực](docs/adr/ADR-0004-web-session-and-cli-pat.md) và [vòng đời Vault](docs/adr/ADR-0003-browser-and-cli-key-lifecycle.md).
+- Web và CLI mã hóa tại client bằng khóa 256-bit độc lập cho từng Environment. Backend có thể giữ backup khóa cá nhân đã mã hóa, khóa đã wrap và metadata tối thiểu. Backend không nhận khóa giải mã dạng rõ, Vault Passphrase hay giá trị secret dạng rõ và không thể tự giải mã. Xem [phân phối khóa](docs/adr/ADR-0002-key-custody-and-distribution.md) và [hợp đồng ciphertext](docs/adr/ADR-0005-ciphertext-and-metadata-contract.md).
+- Recovery Authority được giao theo Environment. Cùng Owner trong một Project có thể dùng chung Recovery Kit offline cho các Environment được giao. Bộ đó có thể phục hồi **toàn bộ phạm vi thực tế mà nó bao phủ**. Khác người phụ trách hoặc yêu cầu cách ly thì phải dùng bộ riêng. Xem [phục hồi và thu hồi](docs/adr/ADR-0006-recovery-rotation-and-revocation.md).
+- Thu hồi quyền không xóa được bản sao đã lấy. Client bị xâm nhập và metadata mà server cần biết vẫn là giới hạn bảo mật. Xem [Security Baseline](docs/security-baseline.md) và [sổ quyết định](docs/adr/README.md).
 
 ## 2. Yêu cầu công cụ
 
@@ -38,8 +43,6 @@ Toàn bộ nghiệp vụ `F01`–`F30` (xác thực/session/JWT/PAT, Project/RBA
 - **Node.js `26.x` LTS** (khuyến nghị `26.15.0`; đã kiểm chứng với `npm 11.21.3` — xem `.nvmrc`).
 - **Docker Desktop / Docker Engine** + **Docker Compose v5+**.
 - **Git `2.4x+`**.
-
-> **Lưu ý về `.agents/`:** Thư mục `.agents/` (nếu tồn tại trên máy phát triển) chỉ là công cụ hỗ trợ cục bộ (**LOCAL ONLY**), nằm trong `.gitignore` và `.dockerignore`, không thuộc mã nguồn Git và **không cần thiết** để build, test hay chạy ConfigNexa.
 
 ## 3. Cấu hình môi trường mẫu
 
@@ -117,7 +120,7 @@ docker compose up -d --build
   - `/actuator/health` (tổng hợp; trả `200 UP` hoặc `503 DOWN`, không lộ `components`).
   - `/actuator/health/liveness` (`livenessState` — độc lập với database).
   - `/actuator/health/readiness` (`readinessState,db` — chuyển `503 DOWN` khi database mất kết nối lúc runtime).
-- Dotfiles (`/.env`, `/.git/config`, `/.agents/`, `/.superpowers/`), source maps (`*.map`) và mọi đường dẫn `/actuator/*` khác đều trả `HTTP 404` từ Nginx.
+- Dotfiles (`/.env`, `/.git/config`), source maps (`*.map`) và mọi đường dẫn `/actuator/*` khác đều trả `HTTP 404` từ Nginx.
 - Backend **không** publish port ra host; PostgreSQL chỉ bind `127.0.0.1:5432` (mặc định `POSTGRES_PORT=5432`).
 
 Kiểm tra trạng thái services và xem logs:
@@ -148,7 +151,7 @@ Vite dev server (`http://127.0.0.1:5173`) proxy `/actuator/health` sang `VITE_AP
 
 - **Phase 2 (PASS):** Hygiene, `.gitignore`, Gradle Wrapper `9.9.4` + Java Toolchain `21`, `npm ci`, lint/typecheck/build/test cho Frontend & CLI, `FoundationSecurityWebTest` & `bootJar`, `docker compose config`.
 - **Phase 3A–3D (PASS):** PostgreSQL `18.7-alpine` + Flyway `V1` (`checksum=747326185`) + persistence qua restart; `integrationTest` trên PostgreSQL thật (`4/4`); full stack Docker Compose (`3/3 healthy`, non-root `10001:envsync` và `101:nginx`, Backend không publish port); Nginx chặn dotfiles & `*.map` (`404`); `liveness` (`200 UP`) / `readiness` (`503 DOWN`) khi DB outage; `backend/.dockerignore` chặn certs/`secrets/`; image/history/logs sạch secrets. Chi tiết tại [docs/phase-reports/PHASE_3_INTEGRATION_VERIFICATION.md](docs/phase-reports/PHASE_3_INTEGRATION_VERIFICATION.md).
-- **Giới hạn hiện tại:** Cold startup với `spring.flyway.enabled=true` fail-fast nếu DB không khả dụng; clean-room clone từ remote Git chưa kiểm chứng (chưa có commit đầu tiên).
+- **Giới hạn hiện tại:** Cold startup với `spring.flyway.enabled=true` fail-fast nếu DB không khả dụng; chưa có bằng chứng kiểm chứng clean-room clone trong báo cáo Phase 3.
 - **Duplicate headers đã xử lý:** Nginx ẩn 3 header trùng (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`) từ upstream trên `/actuator/health*` và gắn lại đúng 1 bản ở tầng Nginx.
 - **Thiếu biến DB bắt buộc:** Compose (`${VAR:?message}`) và Backend đều fail-fast khi thiếu `POSTGRES_*` hoặc `SPRING_DATASOURCE_*`.
 - **PowerShell với `fnm`:** Nếu trước đó gặp lỗi `npm.ps1` (`Unknown command: "pm"`) trên Node 22, nâng lên Node `26.15.0` (`npm 11.21.3`) hoặc gọi `npm.cmd`.
